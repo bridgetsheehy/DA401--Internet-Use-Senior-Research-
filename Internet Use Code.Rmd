@@ -1,0 +1,74 @@
+---
+title: "Internet Use Code"
+author: "Bridget Sheehy"
+date: "2025-12-07"
+output: html_document
+---
+
+```{r}
+#Read in cleaned data
+GSSData <- readRDS("GSS-Raw.rds")
+```
+
+```{r}
+#converting factors
+GSSData$sex     <- factor(GSSData$sex)
+GSSData$race    <- factor(GSSData$race)
+GSSData$region  <- factor(GSSData$region)
+GSSData$wrkstat <- factor(GSSData$wrkstat)
+```
+
+
+```{r}
+#year fixed effects factor
+GSSData$year <- factor(GSSData$year)
+```
+
+```{r}
+#drop na's
+GSSModel <- subset(GSSData, !is.na(wwwhr))
+```
+
+```{r}
+#Poisson Regression
+model_pois <- glm(
+  wwwhr ~ age + educ + sex + race + region + wrkstat + year,
+  data   = GSSModel,
+  family = poisson(link = "log")
+)
+
+summary(model_pois)
+```
+
+```{r}
+#Coefficient Plot
+library(broom)
+library(ggplot2)
+
+coef_df <- broom::tidy(model_pois, conf.int = TRUE)
+
+ggplot(coef_df, aes(x = estimate, y = term)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  theme_minimal() +
+  labs(title = "Poisson Regression Coefficient Plot",
+       x = "Estimate (log scale)", y = "")
+```
+
+```{r}
+#Residual Plot
+res_df <- data.frame(
+  fitted = fitted(model_pois),
+  residuals = residuals(model_pois, type = "deviance")
+)
+
+ggplot(res_df, aes(x = fitted, y = residuals)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = 0, color = "red") +
+  theme_minimal() +
+  labs(title = "Residuals vs Fitted Values",
+       x = "Fitted Values",
+       y = "Deviance Residuals")
+```
+
+
